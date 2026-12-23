@@ -18,8 +18,11 @@ Phase 2.
 
 Then open the address it prints: `http://localhost:4173/` on this Mac, or the
 "On your phone" address from a phone on the same Wi-Fi. Press Control+C to
-stop. `npm run start:mac-only` keeps it off the Wi-Fi. This is a local preview,
-not a deploy. Do not turn on GitHub Pages or connect a hosting service.
+stop. `npm run start:mac-only` keeps it off the Wi-Fi.
+
+A public preview of the `site/` folder is also published with GitHub Pages at
+https://beacon8n.github.io/Reising-Financial/ (the `gh-pages` branch of
+Beacon8n/Reising-Financial). It is the same blank form: nothing is saved or sent.
 
 ## Tests
 
