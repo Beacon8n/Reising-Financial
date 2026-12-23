@@ -108,6 +108,12 @@
     sectionLabel.textContent = page.section || "";
     setProgress(survey.visiblePageCount ? survey.currentPageNo / survey.visiblePageCount : 0);
     window.scrollTo(0, 0);
+    // Make sure focus is on the new screen's first field.
+    window.setTimeout(function () {
+      if (!survey || survey.currentPage !== page || view.contains(document.activeElement)) return;
+      var first = view.querySelector(".sd-page input:not([readonly]), .sd-page textarea, .sd-page button");
+      if (first) first.focus();
+    }, 60);
   }
 
   function nextQuestionAfter(question) {
@@ -274,6 +280,18 @@
       budgetToggle.focus();
     }
   });
+
+  // SurveyJS's "Remove this ...?" confirmation has no dialog role. Add one so
+  // screen readers announce it.
+  new MutationObserver(function () {
+    var pops = view.querySelectorAll(".sv-popup--confirm:not([role])");
+    for (var i = 0; i < pops.length; i++) {
+      var msg = pops[i].querySelector(".sv-popup__content");
+      pops[i].setAttribute("role", "alertdialog");
+      pops[i].setAttribute("aria-modal", "true");
+      pops[i].setAttribute("aria-label", msg ? msg.textContent : "Please confirm");
+    }
+  }).observe(view, { childList: true, subtree: true });
 
   showWelcome();
 })();

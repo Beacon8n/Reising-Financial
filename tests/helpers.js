@@ -6,8 +6,8 @@ function q(page, name, panelIndex) {
   return panelIndex === undefined ? page.locator(sel).first() : page.locator(sel).nth(panelIndex);
 }
 
-async function start(page) {
-  await page.goto(BASE + "/");
+async function start(page, alreadyOpen) {
+  if (!alreadyOpen) await page.goto(BASE + "/");
   await page.getByRole("button", { name: "Get started" }).click();
   await page.locator("#view .sd-page").waitFor();
 }
