@@ -524,8 +524,10 @@ test("keyboard only: the form can be worked without a mouse", async ({ page, isM
   await add.focus();
   await page.keyboard.press("Enter");
   await expect(page.locator('#view [data-name="child_name"]')).toHaveCount(2);
+  // Adding an entry moves focus into it. Let that settle, as a person would.
+  await expect(h.q(page, "child_name", 1).locator("input")).toBeFocused();
   const remove = page.getByRole("button", { name: "Remove this child" }).nth(1);
-  await remove.focus();
+  await tabTo(page, remove);
   await page.keyboard.press("Enter");
   // The confirmation dialog is announced and can be answered from the keyboard.
   const dialog = page.getByRole("alertdialog", { name: "Remove this child?" });
