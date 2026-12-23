@@ -1,0 +1,21 @@
+/* Terrill Financial Group look. Colors and fonts only; layout is in css/base.css. */
+@font-face { font-family: "Open Sans"; font-weight: 400; font-style: normal; font-display: swap; src: url("../../fonts/open-sans-400.woff2") format("woff2"); }
+@font-face { font-family: "Open Sans"; font-weight: 600; font-style: normal; font-display: swap; src: url("../../fonts/open-sans-600.woff2") format("woff2"); }
+@font-face { font-family: "Open Sans"; font-weight: 700; font-style: normal; font-display: swap; src: url("../../fonts/open-sans-700.woff2") format("woff2"); }
+
+:root {
+  --bk-font: "Open Sans", Tahoma, sans-serif;
+  --bk-bright: #6CC552;      /* decoration only, never text */
+  --bk-accent: #488337;      /* text-safe green: text, buttons with white text */
+  --bk-deep: #24421B;
+  --bk-ink: #2A2B2C;
+  --bk-muted: #5d6166;
+  --bk-bar: #000000;
+  --bk-bg: #f6f8f4;
+  --bk-card: #ffffff;
+  --bk-line: #c9cec5;
+  --bk-line-soft: #e1e5dd;
+  --bk-tint: #eef8ea;
+  --bk-error: #b3261e;
+  --bk-radius: 10px;
+}
