@@ -92,7 +92,7 @@
       return assign(text(id, title, opts), {
         maskType: "numeric",
         maskSettings: { allowNegativeValues: false, precision: (opts && opts.precision) || 0, min: 0 },
-        kind: "number"
+        kind: "number", inputTextAlignment: "left"
       });
     }
 
@@ -120,7 +120,7 @@
       var q = assign(text(id, title, opts), {
         maskType: "currency",
         maskSettings: { allowNegativeValues: false, precision: 2, min: 0 },
-        kind: "money"
+        kind: "money", inputTextAlignment: "left"
       });
       return withNotSure(q, id, title, opts);
     }
@@ -130,7 +130,7 @@
       var q = assign(text(id, title, opts), {
         maskType: "numeric",
         maskSettings: { allowNegativeValues: false, precision: 3, min: 0, max: 100 },
-        kind: "percent"
+        kind: "percent", inputTextAlignment: "left"
       });
       return withNotSure(q, id, title, opts);
     }
@@ -140,7 +140,7 @@
       var q = assign(text(id, title, opts), {
         maskType: "numeric",
         maskSettings: { allowNegativeValues: false, precision: 0, min: 0 },
-        kind: "whole"
+        kind: "whole", inputTextAlignment: "left"
       });
       return withNotSure(q, id, title, opts);
     }
