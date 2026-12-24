@@ -11,7 +11,7 @@ window.CLIENT_BRAND = {
 
   // One setting controls whether the client sees budget totals.
   showBudget: true,
-  budgetLabel: "Partial budget",
+  budgetLabel: "Budget so far",
 
   text: {
     previewChip: "Preview",
@@ -20,8 +20,18 @@ window.CLIENT_BRAND = {
     welcome: "This form helps us understand your financial picture so we can make the best use of our time together. Only questions that apply to you will appear. If you don't know an amount, choose Not sure and we'll go over it when we meet.",
     notice: "Preview only. Please use made-up answers. Nothing you enter is saved or sent.",
     start: "Get started",
-    endTitle: "End of Phase 1 preview",
-    endBody: "You've reached the end of sections 1 to 3. This is a preview, so nothing was saved or sent.",
+    // Placeholder wording for the final screens, needs approval.
+    reviewTitle: "Review your answers",
+    reviewIntro: "Look over what you entered. Choose Edit to change anything.",
+    edit: "Edit",
+    backToReview: "Back to review",
+    notSureTitle: "To go over when we meet",
+    notSureNone: "Nothing was marked Not sure.",
+    budgetTitle: "Monthly budget",
+    bringTitle: "What to bring",
+    bringIntro: "Based on your answers, please bring these to your meeting.",
+    endTitle: "You've reached the end.",
+    endBody: "This is a preview, so nothing was saved or sent.",
     startOver: "Start over",
     // Placeholder, to be confirmed by Luke.
     footer: "Investment Advisory services offered through O.N. Investment Management Company. Securities offered through The O.N. Equity Sales Company, Member FINRA/SIPC, One Financial Way, Cincinnati, OH 45242 (877) 663-7267."

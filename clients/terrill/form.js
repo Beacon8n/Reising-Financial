@@ -1,6 +1,6 @@
 /*
  * Terrill Financial Group: client questionnaire definition.
- * Phase 1 holds sections 1 to 3. Question IDs are stable: never rename or
+ * Sections 1 to 9, then the review and "what to bring" screens. Question IDs are stable: never rename or
  * reuse one. Built with FormKit helpers into plain SurveyJS JSON.
  */
 (function (root, factory) {
@@ -21,6 +21,13 @@
   var S1 = "About you";
   var S2 = "Work and income";
   var S3 = "Home and real estate";
+  var S4 = "Savings and retirement";
+  var S5 = "Investments and other assets";
+  var S6 = "Insurance";
+  var S7 = "Debts";
+  var S8 = "Monthly living expenses";
+  var S9 = "Anything else";
+  var S10 = "Review";
 
   // ---------- Section 1: About you ----------
   var section1 = [
@@ -271,6 +278,265 @@
     ], { showIf: "{property_has} = 'yes'" })
   ];
 
+  /**
+   * One screen per selected type, each holding that type's repeating set.
+   * types: [[value, choice text, set heading, noun], ...]. The screen (and so
+   * its entries) goes away when the type is deselected.
+   */
+  function typeScreens(section, typesQuestion, prefix, types, template) {
+    return types.map(function (t) {
+      return page("p_" + prefix + t[0], section, [
+        q.repeat(prefix + t[0], t[2], t[3], template(t[0]), { req: true })
+      ], { showIf: "{" + typesQuestion + "} contains '" + t[0] + "'" });
+    });
+  }
+  var pick = function (types) { return types.map(function (t) { return [t[0], t[1], t[4]]; }); };
+  var THIS_YES = function (id) { return "{panel." + id + "} = 'yes'"; };
+
+  // ---------- Section 4: Savings and retirement ----------
+  var ACCOUNTS = [
+    ["checking", "Checking", "Your checking accounts", "account"],
+    ["savings", "Savings", "Your savings accounts", "account"],
+    ["bonds", "Savings bonds", "Your savings bonds", "bond"],
+    ["annuity", "Deferred annuity", "Your deferred annuities", "annuity"],
+    ["ira", "IRA", "Your IRAs", "IRA"],
+    ["k401", "401(k)", "Your 401(k) accounts", "401(k)"],
+    ["profit", "Profit sharing plan", "Your profit sharing plans", "plan"]
+  ];
+  var NO_JOINT = { ira: true, k401: true, profit: true };
+
+  function accountTemplate(type) {
+    return [
+      r.text("acct_institution", "Bank or company", { req: true }),
+      r.owner("acct_owner", "Who owns it?", { req: true, noJoint: !!NO_JOINT[type] }),
+      r.money("acct_balance", "Current balance", { req: true }),
+      type === "bonds" ? r.text("acct_bond_type", "Type of bond") : null,
+      type === "k401" ? [
+        r.money("acct_contribution", "Your yearly contribution"),
+        r.yesNoNs("acct_match_has", "Does the employer match?"),
+        r.text("acct_match", "Match amount or percent", { showIf: THIS_YES("acct_match_has") })
+      ] : null
+    ];
+  }
+
+  var section4 = [
+    page("p_accounts_types", S4, [
+      q.multi("accounts_types", "Which of these do you have? Choose all that apply.", pick(ACCOUNTS), { req: true })
+    ])
+  ].concat(typeScreens(S4, "accounts_types", "acct_", ACCOUNTS, accountTemplate));
+
+  // ---------- Section 5: Investments and other assets ----------
+  var INVESTMENTS = [
+    ["stocks", "Stocks or bonds", "Your stocks and bonds", "investment"],
+    ["funds", "Mutual funds", "Your mutual funds", "fund"],
+    ["plan529", "529 plans", "Your 529 plans", "plan"],
+    ["other", "Other investments", "Your other investments", "investment"]
+  ];
+
+  function investmentTemplate(type) {
+    return [
+      r.text("inv_name", "Name of the investment", { req: true }),
+      type === "stocks" || type === "funds" ? r.decimal("inv_shares", "Number of shares") : null,
+      r.owner("inv_owner", "Who owns it?", { req: true }),
+      r.money("inv_value", "Current market value", { req: true })
+    ];
+  }
+
+  var section5 = [
+    page("p_invest_types", S5, [
+      q.multi("invest_types", "Which of these do you have? Choose all that apply.", pick(INVESTMENTS), { req: true })
+    ])
+  ].concat(typeScreens(S5, "invest_types", "inv_", INVESTMENTS, investmentTemplate), [
+    page("p_assets_has", S5, [
+      q.yesNo("assets_has", "Do you own other valuable assets, such as art or collectibles?", { req: true })
+    ]),
+    page("p_assets", S5, [
+      q.repeat("assets", "Your other valuable assets", "item", [
+        r.text("asset_name", "Item", { req: true }),
+        r.owner("asset_owner", "Who owns it?", { req: true }),
+        r.money("asset_value", "Estimated value", { req: true })
+      ], { req: true })
+    ], { showIf: "{assets_has} = 'yes'" })
+  ]);
+
+  // ---------- Section 6: Insurance ----------
+  var INSURANCE = [
+    ["auto", "Auto", "Your auto insurance", "policy"],
+    ["home", "Homeowners (main home)", "Your homeowners insurance", "policy", OWNS_HOME],
+    ["renters", "Renters", "Your renters insurance", "policy", "{home_status} = 'rent' or {home_status} = 'with_others'"],
+    ["life", "Life", "Your life insurance", "policy"],
+    ["health", "Health or medical", "Your health or medical insurance", "policy"],
+    ["dental", "Dental", "Your dental insurance", "policy"],
+    ["disability", "Disability", "Your disability insurance", "policy"],
+    ["umbrella", "Umbrella", "Your umbrella insurance", "policy"],
+    ["other", "Other", "Your other insurance", "policy"]
+  ];
+  var INSURED_ASKED = { life: true, health: true, dental: true, disability: true, umbrella: true, other: true };
+  var PAYCHECK_ASKED = { life: true, health: true, dental: true, disability: true };
+  var PERMANENT = "{panel.ins_life_type} = 'permanent'";
+
+  function policyTemplate(type) {
+    return [
+      r.text("ins_company", "Insurance company", { req: true }),
+      INSURED_ASKED[type] ? r.people("ins_insured", "Who is insured?", { req: true, help: "Choose all that apply." }) : null,
+      r.money("ins_premium", "Premium", { req: true }),
+      r.choice("ins_freq", "How often is it paid?", FormKit.FREQUENCY, { req: true, showIf: "{panel.ins_premium} notempty" }),
+      PAYCHECK_ASKED[type]
+        ? r.yesNoNs("ins_paycheck", "Is it taken out of a paycheck or pension before you're paid?", { req: true }) : null,
+      r.money("ins_coverage", "Coverage amount"),
+      type === "life" ? [
+        r.choice("ins_life_type", "Term or permanent?", [["term", "Term"], ["permanent", "Permanent"], ["ns", "Not sure"]],
+          { req: true }),
+        r.money("ins_cash_value", "Cash value", { showIf: PERMANENT }),
+        r.yesNoNs("ins_loan_has", "Are there any loans against the policy?", { showIf: PERMANENT }),
+        r.money("ins_loan", "Policy loan balance", { showIf: PERMANENT + " and " + THIS_YES("ins_loan_has") })
+      ] : null
+    ];
+  }
+
+  var section6 = [
+    page("p_ins_types", S6, [
+      q.multi("ins_types", "Which insurance do you have? Choose all that apply.", pick(INSURANCE), {
+        req: true, help: "Skip insurance on rental or second properties if you already included it."
+      })
+    ])
+  ].concat(typeScreens(S6, "ins_types", "ins_", INSURANCE, policyTemplate));
+
+  // ---------- Section 7: Debts ----------
+  var DEBT_CHOICES = [
+    ["cards", "Credit cards"], ["stores", "Store cards"], ["auto", "Auto loan or lease"], ["student", "Student loans"],
+    ["recreation", "Boat, ATV, or recreation loan"], ["taxes", "Past due taxes"], ["personal", "Personal or other loan"],
+    ["other", "Other debt"]
+  ];
+  var DEBTS = [
+    ["auto", "", "Your auto loans and leases", "loan or lease"],
+    ["student", "", "Your student loans", "loan"],
+    ["recreation", "", "Your boat, ATV, and recreation loans", "loan"],
+    ["taxes", "", "Your past due taxes", "tax debt"],
+    ["personal", "", "Your personal and other loans", "loan"],
+    ["other", "", "Your other debts", "debt"]
+  ];
+  var NOT_LEASE = "{panel.debt_autotype} != 'lease'";
+
+  function cardTemplate() {
+    return [
+      r.text("card_name", "Card name (no card number)", { req: true }),
+      r.money("card_payment", "Monthly payment toward the balance", { req: true }),
+      r.percent("card_rate", "Interest rate"),
+      r.money("card_balance", "Unpaid balance", { req: true }),
+      r.yesNoNs("card_insured", "Is the balance insured?")
+    ];
+  }
+
+  function debtTemplate(type) {
+    var auto = type === "auto";
+    return [
+      r.text("debt_name", "Lender or description (no account number)", { req: true }),
+      auto ? r.choice("debt_autotype", "Loan or lease?", [["loan", "Loan"], ["lease", "Lease"]], { req: true }) : null,
+      r.money("debt_payment", "Monthly payment", { req: true }),
+      r.percent("debt_rate", "Interest rate", { showIf: auto ? NOT_LEASE : undefined }),
+      r.whole("debt_months", "Months remaining"),
+      r.money("debt_balance", "Unpaid balance", { req: true, showIf: auto ? NOT_LEASE : undefined }),
+      type === "taxes" ? null : r.yesNoNs("debt_insured", "Is the loan insured?", { showIf: auto ? NOT_LEASE : undefined })
+    ];
+  }
+
+  function cardScreens(type, setName, balanceId, question, heading, noun) {
+    var selected = "{debt_types} contains '" + type + "'";
+    return [
+      page("p_" + balanceId, S7, [q.yesNo(balanceId, question, { req: true })], { showIf: selected }),
+      page("p_" + setName, S7, [q.repeat(setName, heading, noun, cardTemplate(), { req: true })],
+        { showIf: selected + " and {" + balanceId + "} = 'yes'" })
+    ];
+  }
+
+  var section7 = [
+    page("p_debt_types", S7, [
+      q.multi("debt_types", "Which of these do you have? Choose all that apply.", DEBT_CHOICES, {
+        req: true, help: "Don't include home or property loans you've already entered."
+      })
+    ])
+  ].concat(
+    cardScreens("cards", "cards", "cards_balance",
+      "Do you carry a balance on your credit cards from month to month?", "Your credit cards with a balance", "card"),
+    cardScreens("stores", "stores", "stores_balance",
+      "Do you carry a balance on your store cards from month to month?", "Your store cards with a balance", "card"),
+    typeScreens(S7, "debt_types", "debt_", DEBTS, debtTemplate)
+  );
+
+  // ---------- Section 8: Monthly living expenses ----------
+  var EXPENSE_HELP = "Enter 0 for anything you don't pay, or that's included in your rent.";
+  function expenseScreen(name, title, items) {
+    return page(name, S8, items.map(function (e) { return q.money(e[0], e[1], { req: true }); }),
+      { title: title, help: EXPENSE_HELP });
+  }
+  // A Yes/No screen, then its amount on the next screen.
+  function gated(hasId, question, amountId, amountTitle, heading) {
+    var show = "{" + hasId + "} = 'yes'";
+    return [
+      page("p_" + hasId, S8, [q.yesNo(hasId, question, { req: true })]),
+      page("p_" + amountId, S8, q.money(amountId, amountTitle, { req: true }), { showIf: show, title: heading })
+    ];
+  }
+  function selected(typesId, value, amountId, amountTitle, heading, extra) {
+    return page("p_" + amountId, S8, q.money(amountId, amountTitle, { req: true }), {
+      showIf: (extra ? extra + " and " : "") + "{" + typesId + "} contains '" + value + "'", title: heading
+    });
+  }
+
+  var section8 = [
+    expenseScreen("p_exp_food", "Food", [["exp_groceries", "Groceries"], ["exp_dining", "Eating out"]]),
+    expenseScreen("p_exp_utilities", "Utilities", [
+      ["exp_electric", "Electric"], ["exp_heating", "Gas and oil for your home"], ["exp_water", "Water"],
+      ["exp_trash", "Trash"]
+    ]),
+    expenseScreen("p_exp_phone", "Phone and internet", [
+      ["exp_phone", "Phone"], ["exp_internet", "Cable, satellite, and internet"]
+    ]),
+    expenseScreen("p_exp_personal", "Personal and household", [
+      ["exp_clothing", "Clothing"], ["exp_personal", "Personal care"], ["exp_laundry", "Laundry and dry cleaning"],
+      ["exp_household", "Household items and subscriptions"], ["exp_prescriptions", "Prescriptions"],
+      ["exp_donations", "Charitable donations"]
+    ])
+  ].concat(
+    gated("vehicle_has", "Do you have a vehicle?", "exp_vehicle", "Monthly gas and repairs"),
+    [
+      page("p_kidcost_types", S8, [
+        q.multi("kidcost_types", "Do you pay for any of these?",
+          [["childcare", "Child care"], ["activities", "Children's activities"]], { req: true })
+      ], { showIf: HAS_CHILDREN }),
+      selected("kidcost_types", "childcare", "exp_childcare", "Monthly child care", null, HAS_CHILDREN),
+      selected("kidcost_types", "activities", "exp_activities", "Monthly children's activities", null, HAS_CHILDREN)
+    ],
+    gated("tuition_has", "Does anyone in your household have tuition or school costs?", "exp_tuition",
+      "Monthly tuition and supplies"),
+    gated("support_has", "Do you pay alimony or child support?", "exp_support", "Monthly amount",
+      "Alimony or child support"),
+    [
+      page("p_service_types", S8, [
+        q.multi("service_types", "Do you pay for any of these?", [
+          ["security", "Security or alarm"], ["property", "Garden, pool, or property services"],
+          ["memberships", "Memberships"]
+        ], { req: true })
+      ]),
+      selected("service_types", "security", "exp_security", "Monthly amount", "Security or alarm"),
+      selected("service_types", "property", "exp_property_services", "Monthly amount",
+        "Garden, pool, or property services"),
+      selected("service_types", "memberships", "exp_memberships", "Monthly amount", "Memberships")
+    ]
+  );
+
+  // ---------- Section 9: Anything else ----------
+  var section9 = [
+    page("p_comments", S9, [q.longText("comments", "Is there anything else that could affect your finances?")])
+  ];
+
+  // ---------- Final screens (drawn by the page code from the answers) ----------
+  function viewPage(name, view) {
+    return page(name, S10, [{ type: "html", name: name.slice(2) + "_view", html: " " }], { view: view });
+  }
+  var finalScreens = [viewPage("p_review", "review"), viewPage("p_bring", "bring")];
+
   var json = {
     autoAdvanceEnabled: true,
     autoAdvanceAllowComplete: false,
@@ -288,8 +554,8 @@
     checkErrorsMode: "onNextPage",
     requiredMark: "",
     questionErrorLocation: "bottom",
-    pages: [].concat(section1, section2, section3)
+    pages: [].concat(section1, section2, section3, section4, section5, section6, section7, section8, section9, finalScreens)
   };
 
-  return { json: json, phase: 1 };
+  return { json: json, phase: 2 };
 });
