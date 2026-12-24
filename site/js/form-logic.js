@@ -5,6 +5,8 @@
  * - gives each child a stable hidden ID (child_id)
  * - fills every "Who owns it?" question from the family answers, and clears
  *   an owner answer that is no longer valid so it is asked again
+ * - fills every "Who is insured?" list the same way, and drops a person who
+ *   is no longer in the family
  * - clears a selected choice that is no longer offered
  */
 (function (root, factory) {
@@ -42,12 +44,14 @@
       });
     }
 
+    // kind: "full" (Me, Spouse, Joint, children), "noJoint", or "people"
+    // (Me, Spouse, children, Whole family).
     function ownerList(kind, withOther) {
       var data = survey.data;
       var list = [{ value: "me", text: "Me" }];
       if (data.spouse_has === "yes") {
         list.push({ value: "spouse", text: "Spouse" });
-        if (kind !== "noJoint") list.push({ value: "joint", text: "Joint" });
+        if (kind === "full") list.push({ value: "joint", text: "Joint" });
       }
       if (data.children_has === "yes" && Array.isArray(data[childrenName])) {
         data[childrenName].forEach(function (c, i) {
@@ -56,6 +60,7 @@
           }
         });
       }
+      if (kind === "people") list.push({ value: "family", text: "Whole family" });
       if (withOther) list.push({ value: "other", text: "Other" });
       return list;
     }
@@ -79,12 +84,23 @@
       }
     }
 
+    function applyPeople(question, isTemplate) {
+      var list = ownerList("people", false);
+      if (!sameChoices(question, list)) question.choices = list;
+      if (isTemplate || !Array.isArray(question.value)) return;
+      var kept = question.value.filter(function (v) { return list.some(function (c) { return c.value === v; }); });
+      if (kept.length !== question.value.length) {
+        if (kept.length) question.value = kept;
+        else question.clearValue();
+      }
+    }
+
     // Clear a chosen value that is no longer offered (for example a choice
     // hidden by another answer).
     function sweepChoices(question) {
       var type = question.getType();
       if (type !== "radiogroup" && type !== "checkbox" && type !== "dropdown") return;
-      if (question.ownerChoices || question.isEmpty()) return;
+      if (question.ownerChoices || question.peopleChoices || question.isEmpty()) return;
       var offered = {};
       question.visibleChoices.forEach(function (c) { offered[c.value] = true; });
       if (type === "checkbox") {
@@ -115,6 +131,7 @@
         ensureChildIds();
         eachQuestion(function (question, isTemplate) {
           if (question.ownerChoices) applyOwner(question, isTemplate);
+          else if (question.peopleChoices) applyPeople(question, isTemplate);
           else if (!isTemplate) sweepChoices(question);
         });
       } finally {

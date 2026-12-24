@@ -1,10 +1,14 @@
-// Browser tests for Phase 1 (sections 1 to 3). Made-up answers only.
+// Browser tests for sections 1 to 3 and the page as a whole. Sections 4 to 9
+// and the final screens are in phase2.spec.js. Made-up answers only.
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
 const h = require("./helpers.js");
+const w = require("./walk.js");
+const { rich } = require("./households.js");
 
 const MADE_UP = ["Pat Sample", "Jo Sample", "Sam Sample", "1 Example Street", "Sampletown", "pat@example.com",
-  "6165550100", "(616) 555-0100", "03/15/1980", "1980-03-15", "Acme Co", "85000", "5200", "5,200"];
+  "6165550100", "(616) 555-0100", "03/15/1980", "1980-03-15", "Acme Co", "85000", "5200", "5,200",
+  "Sample Bank", "Sample Corp", "Sample painting", "Sample Card", "Made-up note", "Series EE", "2400", "2,400"];
 
 /** Records everything that could show answers leaving the page. */
 function watch(page) {
@@ -26,7 +30,7 @@ async function axe(page) {
 }
 
 /**
- * The whole Phase 1 form as a couple who own a home with a mortgage, two
+ * Sections 1 to 3 as a couple who own a home with a mortgage, two
  * children and one rental. Returns after the last page is filled in.
  */
 async function fullRun(page, each, alreadyOpen) {
@@ -136,7 +140,7 @@ test("the page opens blank on the welcome screen", async ({ page }) => {
   expect(log.console).toEqual([]);
 });
 
-test("whole form start to finish, with correct live budget, no sideways scroll", async ({ page }) => {
+test("sections 1 to 3 with correct live budget, no sideways scroll", async ({ page }) => {
   const log = watch(page);
   await fullRun(page, () => noSideScroll(page));
 
@@ -153,22 +157,14 @@ test("whole form start to finish, with correct live budget, no sideways scroll",
     "Disposable income %": "61.9%"
   });
   expect(b.status).toBe("Complete"); // "Not sure" on a balance does not make the budget incomplete
-  await expect(page.locator("#budgetName")).toHaveText("Partial budget");
-
-  const finish = page.locator("#view .sd-navigation__complete-btn");
-  await expect(finish).toHaveText("Finish");
-  await expect(page.getByRole("button", { name: /submit/i })).toHaveCount(0);
-  await finish.click();
-  await expect(page.getByRole("heading", { name: "End of Phase 1 preview" })).toBeVisible();
-  await expect(page.locator("#budget")).toBeHidden();
+  await expect(page.locator("#budgetName")).toHaveText("Budget so far");
+  await expect(page.locator("#view .sd-navigation__complete-btn")).toHaveCount(0); // not the end any more
+  await h.next(page);
+  await h.onQuestion(page, "accounts_types");
+  await expect(page.locator("#budget")).toBeVisible(); // the bar stays through sections 4 to 9
+  await expect(page.locator("#budgetName")).toHaveText("Budget so far");
   await noSideScroll(page);
 
-  await page.getByRole("button", { name: "Start over" }).click();
-  await expect(page.getByRole("heading", { name: "Welcome" })).toBeVisible();
-  await page.getByRole("button", { name: "Get started" }).click();
-  await h.onQuestion(page, "me_name");
-  await expect(h.q(page, "me_name").locator("input")).toHaveValue("");
-  await expect(page.locator("#budgetFigure")).toHaveText("$0");
   expect(log.errors).toEqual([]);
   expect(log.console).toEqual([]);
 });
@@ -186,9 +182,18 @@ test("nothing leaves the page: no requests, storage, cookies, URL or console out
   const loaded = log.requests.length;
   const url = page.url();
 
-  await fullRun(page, null, true);
+  // Every screen of the form, the review, the checklist and the closing screen.
+  await h.start(page, true);
+  await w.walk(page, rich());
+  await expect(page.getByRole("heading", { name: "Review your answers" })).toBeVisible();
+  await page.getByRole("button", { name: /^Show What is your date of birth/ }).first().click();
+  await w.edit(page, "p_comments");
+  await w.backToReview(page);
+  await w.onScreen(page, "p_review");
+  await h.next(page);
+  await expect(page.getByRole("heading", { name: "What to bring" })).toBeVisible();
   await page.locator("#view .sd-navigation__complete-btn").click();
-  await expect(page.getByRole("heading", { name: "End of Phase 1 preview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "You've reached the end." })).toBeVisible();
   await page.waitForTimeout(500);
 
   expect(log.requests.slice(loaded).map((r) => r.url), "requests after the page's own files loaded").toEqual([]);
@@ -206,6 +211,14 @@ test("nothing leaves the page: no requests, storage, cookies, URL or console out
   expect(log.errors).toEqual([]);
   const everything = JSON.stringify(log.requests) + page.url();
   for (const answer of MADE_UP) expect(everything.includes(answer), answer).toBe(false);
+
+  // Start over returns a blank form.
+  await page.getByRole("button", { name: "Start over" }).click();
+  await page.getByRole("button", { name: "Get started" }).click();
+  await h.onQuestion(page, "me_name");
+  await expect(h.q(page, "me_name").locator("input")).toHaveValue("");
+  await expect(page.locator("#budgetFigure")).toHaveText("$0");
+  expect(page.url()).toBe(url);
 
   // Refresh returns a blank form.
   await page.reload();

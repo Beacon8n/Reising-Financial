@@ -187,6 +187,30 @@ body {
   .progress-fill, .btn, #view .sd-action, #view .sd-item .sd-selectbase__label { transition: none; }
 }
 
+/* ---------- Review and "what to bring" screens ---------- */
+.edit-bar { margin-top: 14px; }
+#view .sd-html:has(.bk-view) { padding: 0; margin: 0; }
+.bk-view { color: var(--bk-ink); font: 400 16px/1.5 var(--bk-font); white-space: normal; min-width: 0; max-width: 100%; }
+.bk-view .screen-title { font-size: clamp(24px, 5.2vw, 32px); }
+.review-section { margin: 28px 0 0; }
+.review-section-title { margin: 0 0 10px; font: 700 13px/1.4 var(--bk-font); letter-spacing: .08em; text-transform: uppercase; color: var(--bk-deep); }
+.review-card { background: var(--bk-card); border: 1.5px solid var(--bk-line-soft); border-radius: 14px; padding: 12px 16px 14px; margin: 0 0 10px; }
+.review-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.review-card-title { margin: 10px 0 0; font: 700 16px/1.4 var(--bk-font); color: var(--bk-ink); overflow-wrap: anywhere; min-width: 0; flex: 1 1 auto; }
+.review-edit { flex: none; appearance: none; min-height: 44px; min-width: 64px; padding: 8px 16px; border-radius: 99px; border: 1.5px solid var(--bk-line); background: var(--bk-card); color: var(--bk-accent); font: 600 15px/1 var(--bk-font); cursor: pointer; }
+.review-edit:hover { border-color: var(--bk-accent); }
+.review-group-title { margin: 14px 0 0; font: 700 13px/1.4 var(--bk-font); letter-spacing: .08em; text-transform: uppercase; color: var(--bk-accent); }
+.review-rows { margin-top: 4px; }
+.review-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 16px; padding: 7px 0; border-top: 1px solid var(--bk-line-soft); }
+.review-rows .review-row:first-child { border-top: 0; }
+.review-label { color: var(--bk-muted); min-width: 0; overflow-wrap: anywhere; }
+.review-value { font-weight: 600; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; display: inline-flex; align-items: center; gap: 10px; }
+.review-list { margin: 0; padding-left: 22px; }
+.review-list li { padding: 4px 0; overflow-wrap: anywhere; }
+.bring-list li { padding: 7px 0; font-size: 17px; }
+.review-none { margin: 0; color: var(--bk-muted); }
+.review-budget .budget-row:first-of-type { border-top: 0; }
+
 /* ---------- Footer ---------- */
 .legal { flex: none; max-width: 688px; margin: 0 auto; padding: 16px 24px 24px; font-size: 12px; line-height: 1.5; color: var(--bk-muted); text-align: center; }
 body.has-budget .legal { padding-bottom: 92px; }

@@ -7,9 +7,10 @@ Questionnaire and Household Budget Worksheet. Built by Beacon Solutions.
 no database, login, or staff page. Answers live only in the open browser page
 and disappear when it is refreshed or closed. Use made-up answers only.
 
-Status: **Phase 1** (sections 1 to 3 and the live "Partial budget"). Sections
-4 to 9, the review screen, the document checklist and the closing screen are
-Phase 2.
+Status: **Phase 2 complete.** All nine sections, the review screen, the "what
+to bring" checklist and the closing screen. The budget bar reads "Budget so
+far" while questions are being answered; the review screen shows the full
+totals.
 
 ## Open it
 
@@ -30,6 +31,10 @@ Beacon8n/Reising-Financial). It is the same blank form: nothing is saved or sent
     npm run test:unit    # budget rules and if-then logic (fast, no browser)
     npm run test:browser # real browser at 360 px and desktop
 
+`tests/walk.js` fills in the real form from a plain list of answers, by mouse
+or by keyboard only. The worked examples A to D live in `tests/examples.js` and
+are used by both the unit tests and the browser tests.
+
 VoiceOver is checked by hand: see `tests/VOICEOVER.md`.
 
 ## Layout
@@ -38,8 +43,9 @@ VoiceOver is checked by hand: see `tests/VOICEOVER.md`.
       index.html               page shell and Content Security Policy
       js/budget.js             budget rules: one function, no page code
       js/form-kit.js           helpers for writing a form definition
-      js/form-logic.js         child IDs, "Who owns it?" choices
-      js/app.js                draws the form and the budget bar
+      js/form-logic.js         child IDs, "Who owns it?" and "Who is insured?" choices
+      js/review.js             what the review and "what to bring" screens list
+      js/app.js                draws the form, the budget bar and the final screens
       css/base.css             layout shared by every client
       clients/terrill/form.js  the questions (IDs are stable: never rename or reuse)
       clients/terrill/brand.js wording, logo, theme, showBudget setting
@@ -62,6 +68,8 @@ theme.css, logo) and its three paths in `index.html`. The budget rules in
   **no** exception: there is no `unsafe-inline` for scripts or styles. The only
   allowance is `img-src data:` for small icons inside the SurveyJS stylesheet.
 - No Social Security, account, or card number fields. Birth dates are masked on
-  screen with a Show button.
+  screen with a Show button, on the review screen too.
+- The review screen has no print, download, copy, or email feature. The last
+  button is "Finish" and leads to a closing screen with "Start over".
 - Only the MIT-licensed SurveyJS Form Library is used (survey-core,
   survey-js-ui). Survey Creator, PDF Generator and Dashboard are not.

@@ -29,6 +29,8 @@
     add("question", { name: "notSureFor" });
     add("question", { name: "ownerChoices" });
     add("question", { name: "ownerOther:boolean", default: false });
+    add("question", { name: "peopleChoices:boolean", default: false });
+    add("page", { name: "view" });
     add("text", { name: "sensitive:boolean", default: false });
   }
 
@@ -145,6 +147,16 @@
       return withNotSure(q, id, title, opts);
     }
 
+    /** Number that may have decimals (for example shares), with "Not sure". */
+    function decimal(id, title, opts) {
+      var q = assign(text(id, title, opts), {
+        maskType: "numeric",
+        maskSettings: { allowNegativeValues: false, precision: 4, min: 0 },
+        kind: "number", inputTextAlignment: "left"
+      });
+      return withNotSure(q, id, title, opts);
+    }
+
     /** One choice from a list. choices: [[value, text], ...] */
     function choice(id, title, choices, opts) {
       return assign(base(id, title, opts), {
@@ -155,6 +167,22 @@
 
     function yesNo(id, title, opts) {
       return choice(id, title, [["yes", "Yes"], ["no", "No"]], opts);
+    }
+
+    /** Yes / No / Not sure, stored as "yes" / "no" / "ns". */
+    function yesNoNs(id, title, opts) {
+      return choice(id, title, [["yes", "Yes"], ["no", "No"], [NOT_SURE, "Not sure"]], opts);
+    }
+
+    /**
+     * "Who is insured?" Choose all that apply. The page fills in the people
+     * from the family answers, the same way as "Who owns it?".
+     */
+    function people(id, title, opts) {
+      return assign(base(id, title, opts), {
+        type: "checkbox", choices: [{ value: "me", text: "Me" }, { value: "family", text: "Whole family" }],
+        peopleChoices: true
+      });
     }
 
     /** Choose all that apply, with an exclusive "None". */
@@ -192,8 +220,8 @@
 
     return {
       ref: ref, text: text, longText: longText, phone: phone, email: email, birthDate: birthDate,
-      number: number, money: money, percent: percent, whole: whole, choice: choice, yesNo: yesNo,
-      multi: multi, owner: owner, repeat: repeat
+      number: number, money: money, percent: percent, whole: whole, decimal: decimal, choice: choice, yesNo: yesNo,
+      yesNoNs: yesNoNs, multi: multi, owner: owner, people: people, repeat: repeat
     };
   }
 
@@ -219,6 +247,7 @@
     if (opts.title) p.title = opts.title;
     if (opts.help) p.description = opts.help;
     if (opts.showIf) p.visibleIf = opts.showIf;
+    if (opts.view) p.view = opts.view;
     return p;
   }
 
